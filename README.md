@@ -89,7 +89,7 @@ Subscribe on [mod.io](https://mod.io/g/drg/m/smart-laser-pointer), or by hand:
 
 ## Blueprint API
 
-Other mods can listen for scan changes and display their own animated cards. See the [Blueprint API and Dwarf Builds example](BLUEPRINT_API.md).
+Other mods can listen for scan changes and display their own animated cards. See the [Blueprint API and Dwarf Builds example](docs/BLUEPRINT_API.md).
 
 ## Build from source
 

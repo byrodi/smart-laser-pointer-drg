@@ -4,7 +4,7 @@ Use the scan observer to react to the local player's laser scan. Use the card wi
 
 ## Set up the editor
 
-Use the UE 4.27 DRG modding project. The editor Blueprints are in [Content/_SmartLaserPointer](Content/_SmartLaserPointer). Keep their original package paths. In the Content Browser, select the API assets and use **Asset Actions → Migrate** into the other editor project's Content directory. Include their dependencies, including the scan item widget. Package only your own mod folder for distribution. Smart Laser Pointer supplies the API assets at runtime.
+Use the UE 4.27 DRG modding project. The editor Blueprints are in [Content/_SmartLaserPointer](../Content/_SmartLaserPointer). Keep their original package paths. In the Content Browser, select the API assets and use **Asset Actions → Migrate** into the other editor project's Content directory. Include their dependencies, including the scan item widget. Package only your own mod folder for distribution. Smart Laser Pointer supplies the API assets at runtime.
 
 For optional integration, keep references to these assets inside a dedicated adapter Blueprint. In your main mod, use **Async Load Class Asset** with a soft class reference to `/Game/_SmartLaserPointer/API/SLP_ScanObserver.SLP_ScanObserver_C`. On success, soft-load your own adapter class and spawn it once for the local world. Keep the adapter reference as an Actor. If the class is absent, skip the integration. A typed variable, cast node or hard class literal in the main mod would load the dependency early. This check also handles older Smart Laser Pointer installations.
 
@@ -40,4 +40,4 @@ An adapter that already has an Actor parent can implement **SLP_ScanListener** d
 
 The card manages its own projection and animation. Create one instance per independent overlay. Its caller owns its target, visibility rules and lifetime. Scan notifications describe Smart Laser Pointer's own laser scan. Showing a consumer card does not emit a scan notification.
 
-The [Dwarf Builds example](Tools/examples/dwarf_builds_card.py) uses the player name as the card title, the class description and icon in the left field, and the primary weapon and upgrade choices in the right field when build data is available. The [headless test](Tools/scan_api_test.py) compiles the consumer against the public classes and checks its widget contents when Dwarf Builds editor assets are present.
+The [Dwarf Builds example](../Tools/examples/dwarf_builds_card.py) uses the player name as the card title, the class description and icon in the left field, and the primary weapon and upgrade choices in the right field when build data is available. The [headless test](../Tools/scan_api_test.py) compiles the consumer against the public classes and checks its widget contents when Dwarf Builds editor assets are present.
