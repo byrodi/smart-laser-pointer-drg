@@ -87,6 +87,10 @@ Subscribe on [mod.io](https://mod.io/g/drg/m/smart-laser-pointer), or by hand:
 - [Dwarf Builds](https://mod.io/g/drg/m/dwarf-builds) scans dwarves with the laser pointer; Smart Laser Pointer
   leaves dwarves to it, so both work together.
 
+## Blueprint API
+
+Other mods can listen for scan changes and display their own animated cards. See the [Blueprint API and Dwarf Builds example](BLUEPRINT_API.md).
+
 ## Build from source
 
 The mod is built with the drg-toolkit workspace (an Unreal Engine 4.27 project with the BPForge plugin):
@@ -97,7 +101,7 @@ drg pack smart-laser-pointer           # cook and pack smart-laser-pointer.pak
 drg install smart-laser-pointer        # local test with mint
 ```
 
-`Tools/hexscan.py` is the scan's look and motion (the hexagon, the stations around it, the spring, the lines);
+`drgkit.bp.hexscan` is the scan's look and motion (the hexagon, the stations around it, the spring, the lines);
 `Tools/smart_laser_pointer_spec.py` decides what each station shows.
 
 ## License

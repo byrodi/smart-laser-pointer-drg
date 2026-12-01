@@ -1,6 +1,6 @@
 id = "smart-laser-pointer"
 name = "Smart Laser Pointer"
-version = "0.1.0"
+version = "0.2.0"
 author = "rodionmasalov"
 folder = "_SmartLaserPointer"
 prefix = "SLP_"
@@ -12,3 +12,6 @@ spec_args = []
 keep = []
 markers = ["_SmartLaserPointer", "SLP_"]
 cvars = []
+
+[test]
+spec = "Tools/scan_api_test.py"

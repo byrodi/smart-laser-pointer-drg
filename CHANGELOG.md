@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-01
+
+### Added
+
+- A local Blueprint event for scan visibility and target changes.
+- An animated scan card widget for other mods, with a Dwarf Builds example. [Blueprint API guide](https://github.com/byrodi/smart-laser-pointer-drg/blob/v0.2.0/BLUEPRINT_API.md).
+
 ## [0.1.0] - 2026-11-26
 
 ### Added
@@ -23,5 +30,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Mod Hub page: Enabled on top; DETAILED SETTINGS opens one switch per element (name, distance, weak to and
   resists, kill count, objective, owned amount) and hides while the mod is off.
 
-[unreleased]: https://github.com/byrodi/smart-laser-pointer-drg/compare/v0.1.0...HEAD
+[unreleased]: https://github.com/byrodi/smart-laser-pointer-drg/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/byrodi/smart-laser-pointer-drg/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/byrodi/smart-laser-pointer-drg/releases/tag/v0.1.0

@@ -4,7 +4,7 @@ Usage: python Tools/smart_laser_pointer_spec.py <out.json>   (normally run by `d
 drg sets DRG_MOD_DIR and PYTHONPATH, so drgkit.mod.current() is this mod (name, version, folder, prefix).
 
 What the player sees: rest the laser pointer on something, and a hexagon closes on it; the elements of the scan
-come out of the hexagon, each to its station, tied to the hexagon by a line (Tools/hexscan.py: the look, the
+come out of the hexagon, each to its station, tied to the hexagon by a line (drgkit.bp.hexscan: the look, the
 stations and the motion, the same for every element). This spec says only what each station shows:
 - top:     the name, as the laser pointer's own screen shows it, over a long white bar (every named target;
            nothing for plain rock, dirt or ice, or a dwarf)
@@ -50,22 +50,22 @@ not hitch.
 """
 import sys
 
-import hexscan
 from drgkit.bp import ui
 from drgkit.bp.dsl import ACTOR, GS, KARR, KMAP, KSL, KSTR, KTXT, UMG, USERWIDGET, WBL, cls, t, write_spec
 from drgkit.bp.modhub import Check, Group, settings_kit
 from drgkit.bp.ui import ORANGE, WHITE, colour
 from drgkit.mod import current
-from hexscan import (BAR_LONG, BAR_MID, BAR_SHORT, BAR_SMALL, LINEAR, OBJECT, S_BOTTOM, S_LEFT, S_RIGHT, S_TOP,
+from drgkit.bp.hexscan import (BAR_LONG, BAR_MID, BAR_SHORT, BAR_SMALL, LINEAR, OBJECT, S_BOTTOM, S_LEFT, S_RIGHT, S_TOP,
                      S_UNDER_LEFT, TEX_HEX, TEXTURE, VECTOR, WIDGET, ZORDER, G, N, animate, begin_frame, checked,
                      element_asset, faded, finish, g_hide_all, layer_tree, layer_variables, num, project)
+
+import scan_api
 
 MOD = current()
 ROOT = MOD.game_path                    # /Game/_SmartLaserPointer/
 CORE = ROOT + MOD.prefix + "Mod"        # the mod actor
 SCAN = ROOT + "UI/" + MOD.prefix + "Scan"
 ITEM = ROOT + "UI/" + MOD.prefix + "Item"
-hexscan.ELEMENT = cls(ITEM)
 
 # ----------------------------------------------------------------------------- game and engine types
 FSD = "/Script/FSD."
@@ -172,6 +172,7 @@ def scan_members():
     T*: working values (BPForge has no local variables)."""
     f, b, i, o = "float", "bool", "int", "object"
     variables = layer_variables() + [
+        t("ScanSource", o, cls(scan_api.SOURCE)), t("PendingOpen", b), t("HitPointAtLock", "struct", VECTOR),
         t("Pointer", o, LASERPOINTER), t("On", b), t("Active", b, default="true")]
     variables += [t("Allow" + name, b, default="true") for name in ALLOW]
     variables += [
@@ -201,7 +202,7 @@ def scan_members():
         {"name": "Sort"}, {"name": "Lock"}, {"name": "Fill"},
         {"name": "FillCreature"}, {"name": "FillResource"}, {"name": "FillThing"},
         {"name": "FindObjective"}, {"name": "FindObjectiveText"}, {"name": "ShowObjective"},
-        {"name": "FillCard"}, {"name": "HideAll"},
+        {"name": "FillCard"}, {"name": "HideAll"}, {"name": "HideElements"},
     ]}
 
 
@@ -441,8 +442,8 @@ def g_lock():
     take = [g.put("Target", g.v("Cand")), g.put("Kind", g.v("CandKind")), g.put("TActor", g.v("CandActor")),
             g.put("TRes", g.v("CandRes"))]
     ok = g.br(g.v("HasInfo"))
-    commit = [g.put("Anchor", g.v("HitPoint")), g.put("Locked", "true"), g.put("LostT", "0"), g.put("Age", "0"),
-              g.put("Snap", "true"), g.put("AnyShown", "true")]
+    commit = [g.put("HitPointAtLock", g.v("HitPoint")), g.put("Anchor", g.v("HitPoint")), g.put("Locked", "true"), g.put("LostT", "0"), g.put("Age", "0"),
+              g.put("Snap", "true"), g.put("AnyShown", "true"), g.put("PendingOpen", "true")]
     back = [g.put(name, g.v("P" + name)) for name in SAVED]
     g.flow("entry", *save, *take, g.f("Fill"), ok, *commit)
     g.flow(ok + ".else", *back)
@@ -487,9 +488,9 @@ def g_fill_card():
 
     named = g.br(g.not_(g.text_empty(name())))
     name_on = g.br(g.v("AllowName"))
-    title = finish(g, I_TITLE, title=name(), bar=BAR_LONG, accent=TITLE_C) + [g.put("Show%d" % I_TITLE, "true")]
+    title = finish(g, cls(ITEM), I_TITLE, title=name(), bar=BAR_LONG, accent=TITLE_C) + [g.put("Show%d" % I_TITLE, "true")]
     dist_on = g.br(g.v("AllowDist"))
-    dist = [g.put("LastDm", decimetres(g))] + finish(g, I_DIST, value=dist_text(g), bar=BAR_SHORT,
+    dist = [g.put("LastDm", decimetres(g))] + finish(g, cls(ITEM), I_DIST, value=dist_text(g), bar=BAR_SHORT,
                                                      accent=DIST_C) + [g.put("Show%d" % I_DIST, "true")]
     g.flow("entry", named, name_on, *title, dist_on, *dist)
     g.flow(name_on + ".else", dist_on)
@@ -558,7 +559,7 @@ def g_fill_creature():
                        Icon=g.at(g.v("IconTex"), kind), Tint=g.at(g.v("IconTint"), kind),
                        Caption=g.at(g.v("DmgName"), kind))
         some = g.br(g.igt(g.length(g.v("TTypes")), "0"))
-        done = finish(g, n, count=g.length(g.v("TTypes")), head=label, bar=BAR_MID, accent=accent)
+        done = finish(g, cls(ITEM), n, count=g.length(g.v("TTypes")), head=label, bar=BAR_MID, accent=accent)
         show = g.put("Show%d" % n, "true")
         g.flow(loop + ".Completed", some, tiles + ".Exec")
         g.flow(tiles + ".LoopBody", set_tile)
@@ -569,7 +570,7 @@ def g_fill_creature():
     show_kills = g.br(g.v("AllowKills"))
     g.after(tails + [lists + ".else"], show_kills)
     # a small bar: longer than the distance's tick, shorter than the name's (the bar's length is importance)
-    note = finish(g, I_KILLS, value=g.int_text(g.v("TKills")), bar=BAR_SMALL, accent=KILL_C) + [
+    note = finish(g, cls(ITEM), I_KILLS, value=g.int_text(g.v("TKills")), bar=BAR_SMALL, accent=KILL_C) + [
         g.put("Show%d" % I_KILLS, "true")]
     g.flow(show_kills, *note)
 
@@ -596,7 +597,7 @@ def g_fill_resource():
     owned = g.k("Round", A=g.rv(RESDATA + ":GetOwnedAmount", target=g.v("TRes")))
     tile_ = g.f(cls(ITEM) + ":SetTile", target=g.v("Item%d" % I_RIGHT), Index="0",
                 Icon=g.v("Icon", RESDATA, g.v("TRes")), Tint=colour(WHITE), Caption=g.int_text(owned))
-    amount = [tile_] + finish(g, I_RIGHT, count="1", accent=AMOUNT_C) + [g.put("Show%d" % I_RIGHT, "true")]
+    amount = [tile_] + finish(g, cls(ITEM), I_RIGHT, count="1", accent=AMOUNT_C) + [g.put("Show%d" % I_RIGHT, "true")]
     goal_on = g.br(g.v("AllowGoal"))
     goal = g.br(g.valid(g.v("TObj")))
     g.flow("entry", has, owned_on, craft, forge, *amount, goal_on, g.f("FindObjective"), goal, g.f("ShowObjective"))
@@ -657,8 +658,8 @@ def g_show_objective():
     with_icon = g.br(g.valid(icon))
     tile_ = g.f(cls(ITEM) + ":SetTile", target=g.v("Item%d" % I_LEFT), Index="0", Icon=icon, Tint=colour(WHITE),
                 Caption=counter)
-    done = finish(g, I_LEFT, count="1", head=goal, bar=BAR_MID, accent=accent)
-    plain = finish(g, I_LEFT, head=goal, value=counter, bar=BAR_MID, accent=accent)
+    done = finish(g, cls(ITEM), I_LEFT, count="1", head=goal, bar=BAR_MID, accent=accent)
+    plain = finish(g, cls(ITEM), I_LEFT, head=goal, value=counter, bar=BAR_MID, accent=accent)
     show = g.put("Show%d" % I_LEFT, "true")
     g.flow("entry", with_icon, tile_, *done, show)
     g.flow(with_icon + ".else", *plain, show)
@@ -694,7 +695,7 @@ def g_events():
     on_terrain = g.br(g.and_(g.valid(terrain()), g.v("ThingOn")))
     has_res = g.br(g.valid(g.v("ResourceData", TERRAIN, terrain())))
     take_vein = [g.put("HitKey", terrain()), g.put("HitKind", str(RESOURCE)),
-                 g.put("HitRes", g.v("ResourceData", TERRAIN, terrain()))]
+                 g.put("HitRes", g.v("ResourceData", TERRAIN, terrain())), g.put("HitActor")]
 
     # ---- the lock
     has_key = g.br(g.and_(g.valid(g.v("HitKey")), g.obj_ne(g.v("HitKey"), g.v("Dud"))))
@@ -770,7 +771,14 @@ def g_events():
            g.put("CandT", "0"))
 
     # The elements and the hexagon (hexscan).
-    last = animate(g, in_front)
+    g.node("draw", "seq", n=2)
+    g.flow(in_front, "draw")
+    announce = g.br(g.v("PendingOpen"))
+    source = g.v("ScanSource")
+    g.flow("draw.then_0", announce, g.put("PendingOpen", "false"), g.br(g.valid(source)),
+           g.f(cls(scan_api.SOURCE) + ":PublishScan", target=source, Visible="true",
+               TargetActor=g.v("TActor"), WorldPoint=g.v("HitPointAtLock")))
+    last = animate(g, "draw.then_1")
 
     # ---- all faded after the lock let go: forget the target; with the pointer away, stop ticking.
     over = g.br(g.and_(g.not_(g.v("Locked")), faded(g)))
@@ -778,6 +786,14 @@ def g_events():
     g.flow(last, over, g.f("HideAll"), g.put("Target"), away)
     g.flow(away + ".else", g.set_vis_self("Collapsed"))
     icon_loads(g)
+    return g.data()
+
+
+def g_hide_scan():
+    g = G()
+    source = g.v("ScanSource")
+    g.flow("entry", g.f("HideElements"), g.put("PendingOpen", "false"), g.br(g.valid(source)),
+           g.f(cls(scan_api.SOURCE) + ":PublishScan", target=source, Visible="false"))
     return g.data()
 
 
@@ -789,7 +805,7 @@ def scan_asset():
               "FillCreature": g_fill_creature(), "FillResource": g_fill_resource(), "FillThing": g_fill_thing(),
               "FindObjective": g_find_objective(), "FindObjectiveText": g_find_objective_text(),
               "ShowObjective": g_show_objective(), "FillCard": g_fill_card(),
-              "HideAll": g_hide_all(), "EventGraph": g_events()}
+              "HideAll": g_hide_scan(), "HideElements": g_hide_all(), "EventGraph": g_events()}
     members = scan_members()
     return {"kind": "widget", "path": SCAN, "parent": USERWIDGET, "tree": layer_tree(cls(ITEM)),
             "variables": members["variables"], "functions": members["functions"], "graphs": checked(graphs),
@@ -812,7 +828,7 @@ def core_events():
     g.pins("bind", {"self": gi})
     g.link("charSet.OutputDelegate", "bind.Delegate")
     now = g.f("ScanHook", Dwarf=g.rv(GFL + ":GetLocalPlayerCharacter"))
-    g.flow("begin", g.f("LoadSettings"), g.f("ApplySettings"), g.f("SpawnHub"), has_gi, "bind", now)
+    g.flow(scan_api.register_existing(g, "begin"), g.f("LoadSettings"), g.f("ApplySettings"), g.f("SpawnHub"), has_gi, "bind", now)
     g.flow(has_gi + ".else", now)
     g.flow("charSet", g.f("ScanHook", Dwarf="@charSet.PlayerCharacter"))
 
@@ -824,7 +840,7 @@ def core_events():
     g.link("charSet.OutputDelegate", "unbind.Delegate")
     has_ui = g.br(g.valid(g.v("ScanUI")))
     remove = g.f(WIDGET + "RemoveFromParent", target=g.v("ScanUI"))
-    g.flow("end", has_gi2, "unbind", has_ui, remove)
+    g.flow("end", g.f("PublishScan", Visible="false"), has_gi2, "unbind", has_ui, remove)
     g.flow(has_gi2 + ".else", has_ui)
     return g.data()
 
@@ -853,7 +869,7 @@ def g_scan_hook():
     create = g.f(WBL + ":Create", WidgetType=cls(SCAN), OwningPlayer=pc)
     cast, scan = g.cast_to(cls(SCAN), "@%s.ReturnValue" % create)
     # A new layer (once per level): prepared, then its textures load (LoadIcons, an event: asynchronous).
-    make = [create, cast, g.put("ScanUI", scan),
+    make = [create, cast, g.put("ScanUI", scan), g.put("ScanSource", g.me(), cls(SCAN), scan),
             g.f(UMG + "UserWidget:AddToViewport", target=g.v("ScanUI"), ZOrder=str(ZORDER)),
             g.f("ApplySettings"), g.f(cls(SCAN) + ":Prepare", target=g.v("ScanUI"), NewInMission=g.v("InMission")),
             g.f(cls(SCAN) + ":LoadIcons", target=g.v("ScanUI"))]
@@ -910,7 +926,7 @@ def core_asset():
     graphs = {"EventGraph": core_events(), "ApplySettings": g_apply(), "ScanHook": g_scan_hook(),
               "ScanEquipped": g_scan_equipped(), "ScanUnequipped": g_scan_unequipped()}
     graphs = dict(KIT["core_graphs"], **checked(graphs))
-    return {"kind": "blueprint", "path": CORE, "parent": ACTOR,
+    return {"kind": "blueprint", "path": CORE, "parent": cls(scan_api.SOURCE),
             "variables": [t("ModVersion", "string", default=MOD.full_version), t("InMission", "bool", default="true"),
                           t("ScanChar", "object", PLAYERCHAR), t("ScanUI", "object", cls(SCAN))]
             + KIT["core_variables"],
@@ -923,7 +939,7 @@ def core_asset():
 
 
 def assets():
-    return [KIT["settings"], element_asset(ITEM), scan_asset(), core_asset(), KIT["page"], KIT["hub"],
+    return [KIT["settings"], *scan_api.hook_assets(), scan_api.observer_asset(), element_asset(ITEM), scan_api.card_asset(ITEM), scan_asset(), core_asset(), KIT["page"], KIT["hub"],
             {"kind": "blueprint", "path": ROOT + "InitCave", "parent": cls(CORE)},
             {"kind": "blueprint", "path": ROOT + "InitSpacerig", "parent": cls(CORE),
              "class_defaults": {"InMission": "False"}}]
