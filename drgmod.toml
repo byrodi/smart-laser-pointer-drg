@@ -1,6 +1,6 @@
 id = "smart-laser-pointer"
 name = "Smart Laser Pointer"
-version = "0.2.0"
+version = "0.3.0"
 author = "rodionmasalov"
 folder = "_SmartLaserPointer"
 prefix = "SLP_"
